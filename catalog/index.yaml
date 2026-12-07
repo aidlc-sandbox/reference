@@ -38,4 +38,4 @@ entries:
     purpose: Single entry point through which subledgers and operational systems book journal entries in the general ledger.
     status: production
     capabilities: catalog/ledger-postings/capabilities.md
-    integration: catalog/ledger-postings/integration.md
+    integration: catalog/ledger-postings/integration-v2.md
