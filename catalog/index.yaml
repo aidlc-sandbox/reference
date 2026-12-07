@@ -1,0 +1,41 @@
+# Catalog index: one row per Catalog entry. Hand-written.
+# The only place that knows where an entry's two files are: Agents and the Product's scripts
+# find an entry here, never by walking the folders. Paths are relative to the repository root.
+# Checked by the `index` workflow (checks/index-check.ts).
+entries:
+  - id: asset-register
+    name: Asset Register
+    purpose: System of record for the fixed asset master of every legal entity, announcing every change to it as an event.
+    status: production
+    capabilities: catalog/asset-register/capabilities.md
+    integration: catalog/asset-register/integration.md
+  - id: customer-notifications
+    name: Customer Notifications
+    purpose: Sends messages to the bank's customers by e-mail, SMS and in-app message from approved templates, through the channels they consented to.
+    status: production
+    capabilities: catalog/customer-notifications/capabilities.md
+    integration: catalog/customer-notifications/integration.md
+  - id: document-archive
+    name: Document Archive
+    purpose: Stores signed and final documents in tamper-evident storage for as long as retention rules require, under legal holds when needed.
+    status: production
+    capabilities: catalog/document-archive/capabilities.md
+    integration: catalog/document-archive/integration.md
+  - id: fiscal-calendar
+    name: Fiscal Calendar and Reference Data
+    purpose: Shared source of the accounting calendar of every legal entity and of financial reference data such as functional currencies and currency decimals.
+    status: production
+    capabilities: catalog/fiscal-calendar/capabilities.md
+    integration: catalog/fiscal-calendar/integration.md
+  - id: lease-amortisation
+    name: Lease Amortisation
+    purpose: Computes, stores and serves amortisation schedules period by period.
+    status: production
+    capabilities: catalog/lease-amortisation/capabilities.md
+    integration: catalog/lease-amortisation/integration.md
+  - id: ledger-postings
+    name: Ledger Postings
+    purpose: Single entry point through which subledgers and operational systems book journal entries in the general ledger.
+    status: production
+    capabilities: catalog/ledger-postings/capabilities.md
+    integration: catalog/ledger-postings/integration.md

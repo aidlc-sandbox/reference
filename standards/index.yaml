@@ -1,0 +1,42 @@
+# Standards index: one row per Standards file. Hand-written.
+# `group` is backend or frontend; `area` names the file within its group, so an Agent
+# definition reads a kind such as `standards.backend.coding` or `standards.frontend`.
+# `prefix` is the prefix of every rule identifier in the file. Paths are relative to the
+# repository root. Checked by the `index` workflow (checks/index-check.ts).
+entries:
+  - area: coding
+    group: backend
+    file: standards/coding.md
+    prefix: COD
+  - area: technology
+    group: backend
+    file: standards/technology.md
+    prefix: TEC
+  - area: integration
+    group: backend
+    file: standards/integration.md
+    prefix: INT
+  - area: observability
+    group: backend
+    file: standards/observability.md
+    prefix: OBS
+  - area: delivery
+    group: backend
+    file: standards/delivery.md
+    prefix: DEL
+  - area: security
+    group: backend
+    file: standards/security.md
+    prefix: SEC
+  - area: coding
+    group: frontend
+    file: standards/frontend/coding.md
+    prefix: FCO
+  - area: design-system
+    group: frontend
+    file: standards/frontend/design-system.md
+    prefix: FDS
+  - area: accessibility
+    group: frontend
+    file: standards/frontend/accessibility.md
+    prefix: FAC

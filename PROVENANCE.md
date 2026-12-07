@@ -1,8 +1,9 @@
 # Provenance of the synthetic inputs
 
-Everything under `synthetic-inputs/` is invented. It stands in for real functional
-specifications, standards, catalog documentation and design system documentation, so that the
-product can be built and proven in the sandbox without any real material.
+The functional specifications, standards, catalog and design system description in this
+repository are invented. They stand in for real material, so that the product can be built
+and proven in the sandbox without any. They were written in the home repository
+`aidlc-sandbox/aidlc`, under `synthetic-inputs/`, and moved here unchanged.
 
 - **Source.** Written from public knowledge only: general accounting practice for fixed asset
   depreciation, public documentation of open-source technologies (Java, Quarkus, Kafka,
