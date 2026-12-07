@@ -1,42 +1,30 @@
-# Inputs
+# Reference repository
 
-The functional specification, standards, catalog and design system description that a run
-starts from. See [PROVENANCE.md](PROVENANCE.md) for where they come from.
+The Reference material of the Northwind AI-SDLC sandbox: what Agents may read, and the
+functional specifications that wait for their Run. Northwind Lending, its rules and its
+services are invented: see [PROVENANCE.md](PROVENANCE.md).
+
+The Product reads this repository at a tag pinned in its environment file. Before an Agent
+starts, its workflow checks out only the paths its Stage is entitled to, found through the
+index files below. Nothing finds a file by walking the folders.
+
+| Folder | Holds | Index |
+| --- | --- | --- |
+| [functional-specs/](functional-specs/) | Functional specifications waiting for their Run; a Run copies one into its Delivery repository | none |
+| [standards/](standards/) | Standards, one file per area, grouped as backend or frontend | [standards/index.yaml](standards/index.yaml) |
+| [catalog/](catalog/) | Catalog entries, each with `capabilities.md` (what it offers, when to use it and when not) and `integration.md` (how to call it) | [catalog/index.yaml](catalog/index.yaml) |
+| [devkit/](devkit/) | Libraries that Target code uses, and the scaffolders Target repositories are created from | [devkit/index.yaml](devkit/index.yaml) |
+| [design-system/](design-system/) | The design system description: tokens, the six `ds-` components and their rules of use | none |
 
 ## Functional specifications
 
 - [Depreciation](functional-specs/depreciation.md): the Depreciation bounded context of fixed
   asset management; rules `DEP-BR-nnn`, worked examples `EX-nn`.
 
-## Standards
+## Changing this repository
 
-| Area | File | Rule ids |
-| --- | --- | --- |
-| Coding | [standards/coding.md](standards/coding.md) | `COD-nnn` |
-| Technology | [standards/technology.md](standards/technology.md) | `TEC-nnn` |
-| Integration | [standards/integration.md](standards/integration.md) | `INT-nnn` |
-| Observability | [standards/observability.md](standards/observability.md) | `OBS-nnn` |
-| Delivery | [standards/delivery.md](standards/delivery.md) | `DEL-nnn` |
-| Security | [standards/security.md](standards/security.md) | `SEC-nnn` |
-| Frontend coding | [standards/frontend/coding.md](standards/frontend/coding.md) | `FCO-nnn` |
-| Frontend use of the design system | [standards/frontend/design-system.md](standards/frontend/design-system.md) | `FDS-nnn` |
-| Frontend accessibility | [standards/frontend/accessibility.md](standards/frontend/accessibility.md) | `FAC-nnn` |
-
-## Catalog
-
-Each entry has `capabilities.md` (what it offers, when to use it and when not) and
-`integration.md` (how to call it).
-
-| Entry | Directory |
-| --- | --- |
-| Asset Register | [catalog/asset-register/](catalog/asset-register/) |
-| Customer Notifications | [catalog/customer-notifications/](catalog/customer-notifications/) |
-| Document Archive | [catalog/document-archive/](catalog/document-archive/) |
-| Fiscal Calendar and Reference Data | [catalog/fiscal-calendar/](catalog/fiscal-calendar/) |
-| Lease Amortisation | [catalog/lease-amortisation/](catalog/lease-amortisation/) |
-| Ledger Postings | [catalog/ledger-postings/](catalog/ledger-postings/) |
-
-## Design system
-
-- [design-system/README.md](design-system/README.md): tokens, the six `ds-` components and
-  their rules of use. The design system itself ships in the `app-template` model application.
+- Every change goes through a pull request. The `index` check fails when an index row points
+  at a missing file or a folder (or a Standards file) has no row; run it locally with
+  `npm ci && npm run check`.
+- A change that the Product must see gets a new tag. Tags are never moved or deleted, because
+  environment files pin them.
