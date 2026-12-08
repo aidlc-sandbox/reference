@@ -1,0 +1,23 @@
+<ds-page-layout pageTitle="New example" i18n-pageTitle="@@example.new.title">
+  <div slot="message">
+    @if (failure()) {
+      <p role="alert">{{ failure() }}</p>
+    }
+  </div>
+  <form slot="content" [formGroup]="form" (ngSubmit)="submit()">
+    <section>
+      <ds-form-field
+        label="Name"
+        i18n-label="@@example.new.name"
+        hint="At most 100 characters."
+        i18n-hint="@@example.new.nameHint"
+        required
+        [control]="form.controls.name"
+      />
+      <ds-button variant="primary" type="submit" [loading]="saving()" i18n="@@example.new.create">
+        Create example
+      </ds-button>
+      <ds-button (clicked)="cancel()" i18n="@@example.new.cancel">Cancel</ds-button>
+    </section>
+  </form>
+</ds-page-layout>

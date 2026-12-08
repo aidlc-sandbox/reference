@@ -410,3 +410,39 @@ The team answers within 10 working days with an existing component that fits, a 
 a new component on the roadmap, or a refusal with reasons. Meanwhile the screen uses the
 nearest existing component. New components are added to `app-template` with their tokens and
 tests, documented here, and announced in the template's release notes.
+
+## 7. Static kit for mocks
+
+A design proposal draws its screens as HTML mocks before any application code exists. A mock is
+written like an Angular template: only `ds-` tags with the inputs of section 3, plus plain HTML
+for text structure. It has no script, no `style` attribute and no stylesheet of its own. The
+static kit draws it in a browser: [ds-kit.css](ds-kit.css) and [ds-kit.js](ds-kit.js), with the
+tokens of [tokens.css](tokens.css). The renderer adds the kit to the mock; the mock never links
+it. Only the light theme is drawn, at 1280 pixels; responsive behaviour is described in words.
+[example-mock.html](example-mock.html) uses every component and every state rule below.
+
+**States.** The mock declares its states in `<meta name="mock-states" content="ready posted">`.
+An element with `data-when="posted"` shows only in the states it names; an element without it
+shows in every state. The URL hash selects the state (`#posted`), the first declared one by
+default. A person opening the mock sees a state bar; `?render` hides it.
+
+**Inputs the kit draws.** Attribute names are the inputs' names (`pageTitle`, `confirmLabel`).
+
+| Tag | Drawn from | Content |
+| --- | --- | --- |
+| `ds-page-layout` | `pageTitle`, `breadcrumbs` (text, `›` between levels), `backLink`; `<meta name="application-title">` names the application | children with `slot="actions"`, `"filters"`, `"message"` (a `<p role="status">` or `<p role="alert">`) and `"content"` (`<section>`s with an `h2`) |
+| `ds-button` | `variant`, `disabled`, `loading`, `icon`, `ariaLabel` | the label |
+| `ds-form-field` | `label`, `type`, `required`, `hint`, `currency`, `readonly`, `options` (text) | the value shown in the control |
+| `ds-table` | `caption`, `loading`, `error`, `emptyMessage`, `totalItems`, `pageSize` | a plain `<table>` with `thead`, `tbody` and an optional `tfoot` of totals; `th` and `td` carry `data-type` (`number`, `amount`, `date`, `link`), a sorted `th` carries `aria-sort` |
+| `ds-status-badge` | `kind`, `label`, `size` | none |
+| `ds-dialog` | `title`, `kind`, `message`, `confirmLabel`, `confirmVariant`, `cancelLabel`, `processing`; drawn open over the page | for `kind="form"`, its `ds-form-field`s |
+
+**States of a single control** that no input expresses are marked with three attributes, used
+only in mocks: `data-focus` (the focus ring, on a `ds-button` or `ds-form-field`), `data-error`
+(the message of an invalid `ds-form-field`) and `data-tooltip` (why a disabled `ds-button` is
+disabled).
+
+**What the kit reports.** When it has drawn the page, the kit sets `data-ds-kit="ready"` and
+`data-ds-kit-state` on `<html>`. In `data-ds-kit-problems` it lists what it could not draw: a
+`ds-` tag that is not one of the six components (outlined in red on the page), a state used in
+`data-when` but not declared, and a declared state that no element uses.
