@@ -23,9 +23,11 @@ templates (FCO-007).
      `mat-` element or attribute in a template (FDS-002, FDS-004), and a `style` attribute;
   2. Stylelint on `src/`: no literal colour, spacing, typography, radius or shadow, only the
      `--ds-` design tokens (FDS-003, FDS-004);
-  3. the Prettier check (FCO-013); `npm run format` fixes the code;
-  4. the typed client check: `src/app/features/example/data-access/service-template.api.ts`
-     must be what `npm run client` generates from the Contract copy.
+  3. the Prettier check (FCO-013); `npm run format` fixes the code.
+- `npm run client` generates the types of the typed clients (FCO-010): for each Contract copy
+  `contracts/<provider>/openapi.yaml`, `src/app/api/<provider>.api.ts`. They are not committed:
+  `npm run build`, `npm run lint`, `npm test` and `npm start` run it first, so the types never
+  drift from the copies.
 - `npm test` runs Jest with `jest-preset-angular` and Angular Testing Library (FCO-012). Every
   rendered component, page and dialog state is checked with `jest-axe` (FAC-013), and the run
   fails below 80 % line coverage of `src/app` (DEL-007, cut: see below).
@@ -37,7 +39,8 @@ templates (FCO-007).
 | `src/app/design-system/` | the six `ds-` components, thin wrappers over Angular Material, and the Material theme; import them from `src/app/design-system` |
 | `src/app/core/` | application-wide code: `problem.ts` maps a failed call to a typed `ProblemError` (FCO-010, INT-006) |
 | `src/app/features/<feature>/` | the feature's routes file, `pages/`, `components/` and `data-access/` (FCO-008) |
-| `contracts/<provider>/openapi.yaml` | the copy of each consumed Contract; the typed client of `data-access/` is generated from it with `npm run client` |
+| `contracts/<provider>/openapi.yaml` | the copy of each consumed Contract |
+| `src/app/api/<provider>.api.ts` | the types generated from each copy by `npm run client`; not committed. A feature's client in `data-access/` imports them |
 | `design-system/` | the design system description (`README.md`), its tokens (`tokens.css`, loaded first by the build) and the static kit that draws HTML mocks (`ds-kit.css`, `ds-kit.js`, `example-mock.html`) |
 
 The `example` feature shows each part at work: a form page and a detail page, both inside
@@ -45,6 +48,10 @@ The `example` feature shows each part at work: a form page and a detail page, bo
 through a client typed from `contracts/service-template/openapi.yaml`, tested with
 `HttpTestingController`. Replace it with the application's own features and keep its tests'
 patterns: one spec next to each component, page and service; an axe check in every state.
+
+An application created by provisioning starts without the `example` feature and its Contract copy
+(`rename.ts --without-example`), with the copies of the Contracts it consumes. The example stays
+in the Devkit as the pattern to follow.
 
 ## Not in this build (sandbox)
 

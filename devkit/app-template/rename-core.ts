@@ -9,6 +9,12 @@
 // - the component prefix `depreciation`, the identifier's first segment (FCO-009), replacing the
 //   prefix `app` in angular.json, in the lint configuration and in the selectors of src/. The
 //   prefix `ds` is the design system's, so an identifier may not start with it.
+//
+// Without the example (`withoutExample`), the application starts empty, as provisioning creates a
+// Target: no `example` feature, no route to it and no Contract copy (provisioning writes the copies
+// of the Contracts the Target consumes in contracts/<provider>/). What stays (the design system,
+// the core and the shell) still passes build, lint and test. The example stays in the Devkit as the
+// pattern to follow.
 
 export type TemplateFile = { path: string; content: string };
 
@@ -45,13 +51,25 @@ export function checkTargetId(targetId: string): string[] {
   return [];
 }
 
-export function renameTemplate(files: readonly TemplateFile[], targetId: string): TemplateFile[] {
+export type RenameOptions = { withoutExample?: boolean };
+
+export const ROUTES = "src/app/app.routes.ts";
+const EMPTY_ROUTES = "import type { Routes } from '@angular/router';\n\nexport const routes: Routes = [];\n";
+
+// Files of the template that belong to its example feature and the Contract it consumes.
+export function isExampleFile(path: string): boolean {
+  return path.startsWith("src/app/features/example/") || path.startsWith("contracts/");
+}
+
+export function renameTemplate(files: readonly TemplateFile[], targetId: string, options: RenameOptions = {}): TemplateFile[] {
   const problems = checkTargetId(targetId);
   if (problems.length > 0) throw new Error(problems.join("; "));
   const prefix = prefixOf(targetId);
   const title = titleOf(targetId);
   return files
     .filter((file) => !isScriptFile(file.path))
+    .filter((file) => !options.withoutExample || !isExampleFile(file.path))
+    .map((file) => (options.withoutExample && file.path === ROUTES ? { path: file.path, content: EMPTY_ROUTES } : file))
     .map((file) => ({
       path: file.path,
       content: renamePrefix(

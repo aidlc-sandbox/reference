@@ -1,14 +1,18 @@
 // Executor of the rename script of app-template: copies the template into a new folder as the
 // application named by a Target identifier. Installed packages, build and test output and the
-// script's own files are left out. Usage: node devkit/app-template/rename.ts <target-id> <destination>
+// script's own files are left out. With --without-example, the example feature and its Contract
+// copy are left out too (rename-core.ts).
+// Usage: node devkit/app-template/rename.ts [--without-example] <target-id> <destination>
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type TemplateFile, checkTargetId, renameTemplate } from "./rename-core.ts";
 
-const [targetId, destination] = process.argv.slice(2);
-if (targetId === undefined || destination === undefined) {
-  console.error("usage: node devkit/app-template/rename.ts <target-id> <destination>");
+const args = process.argv.slice(2);
+const withoutExample = args[0] === "--without-example";
+const [targetId, destination, extra] = withoutExample ? args.slice(1) : args;
+if (targetId === undefined || destination === undefined || extra !== undefined) {
+  console.error("usage: node devkit/app-template/rename.ts [--without-example] <target-id> <destination>");
   process.exit(2);
 }
 const problems = checkTargetId(targetId);
@@ -32,10 +36,10 @@ function walk(folder: string): TemplateFile[] {
   });
 }
 
-const files = renameTemplate(walk(template), targetId);
+const files = renameTemplate(walk(template), targetId, { withoutExample });
 for (const file of files) {
   const path = join(destination, file.path);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, file.content);
 }
-console.log(`ok   ${files.length} files of ${targetId} written to ${destination}`);
+console.log(`ok   ${files.length} files of ${targetId}${withoutExample ? ", without the example," : ""} written to ${destination}`);
