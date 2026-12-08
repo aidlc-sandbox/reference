@@ -7,6 +7,11 @@ import com.northwindlending.devkit.errormodel.Problem;
 import com.northwindlending.servicetemplate.domain.DomainException;
 import com.northwindlending.servicetemplate.domain.InvalidValueException;
 import com.northwindlending.servicetemplate.domain.NotFoundException;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.UriInfo;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
+import java.net.URI;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -59,5 +64,28 @@ class DomainExceptionMapperTest {
 
         assertEquals(400, problem.status());
         assertEquals(List.of(error), problem.errors());
+    }
+
+    @Test
+    void shouldAnswerWithTheProblemAsEntityAndTheRequestPathAsInstance() {
+        DomainExceptionMapper mapper = new DomainExceptionMapper();
+        mapper.uri = requestTo("https://service.example/v1/assets/7?full=true");
+
+        Response response = mapper.toResponse(new AssetNotFound());
+
+        assertEquals(404, response.getStatus());
+        assertEquals(Problem.MEDIA_TYPE, response.getMediaType().toString());
+        assertEquals(URI.create("/v1/assets/7"), ((Problem) response.getEntity()).instance());
+    }
+
+    private static UriInfo requestTo(String uri) {
+        InvocationHandler handler = (proxy, method, args) -> {
+            if (method.getName().equals("getRequestUri")) {
+                return URI.create(uri);
+            }
+            throw new UnsupportedOperationException(method.getName());
+        };
+        ClassLoader loader = UriInfo.class.getClassLoader();
+        return (UriInfo) Proxy.newProxyInstance(loader, new Class<?>[] {UriInfo.class}, handler);
     }
 }
