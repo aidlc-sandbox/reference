@@ -1,7 +1,7 @@
-# Devkit index: one row per library or scaffolder. Hand-written.
+# Devkit index: one row per library, scaffolder or static kit. Hand-written.
 # The list the repository manifest of a Run chooses its scaffolders from. Each row has `id`,
-# `kind` (`library`, `scaffolder` or `static-kit`) and `path` (a file or folder, relative to the repository
-# root). Checked by the `index` workflow (checks/index-check.ts).
+# `kind` (`library`, `scaffolder` or `static-kit`) and `path` (a file or folder, relative to
+# the repository root). Checked by the `index` workflow (checks/index-check.ts).
 entries:
   - id: error-model
     kind: library
