@@ -1,0 +1,23 @@
+<ds-page-layout [pageTitle]="pageTitle()" backLink="/examples/new">
+  <div slot="content">
+    @if (example(); as example) {
+      <section>
+        <h2 i18n="@@example.detail.summary">Summary</h2>
+        <dl>
+          <dt i18n="@@example.detail.identifier">Identifier</dt>
+          <dd>{{ example.id }}</dd>
+          <dt i18n="@@example.detail.name">Name</dt>
+          <dd>{{ example.name }}</dd>
+        </dl>
+      </section>
+    } @else if (failure()) {
+      <section role="alert">
+        <h2>{{ failure() }}</h2>
+        <p i18n="@@example.detail.failed">The example could not be loaded.</p>
+        <ds-button (clicked)="retry()" i18n="@@example.detail.retry">Retry</ds-button>
+      </section>
+    } @else {
+      <p role="status" i18n="@@example.detail.loading">Loading</p>
+    }
+  </div>
+</ds-page-layout>

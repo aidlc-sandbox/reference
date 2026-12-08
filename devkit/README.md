@@ -10,6 +10,8 @@ scaffolders there.
 | [error-model](error-model/) | library | The error response of every REST interface: RFC 9457 problem details, a stable `type` URI per error code, failing fields for validation errors (INT-006) |
 | [event-envelope](event-envelope/) | library | The envelope of every Kafka message value, with its seven fields, and the codec that writes and reads it (INT-010) |
 | [service-template](service-template/) | scaffolder | The model Quarkus microservice. `./mvnw verify` runs the formatter, the ArchUnit layer test, the tests on Dev Services and JaCoCo at 80 % line coverage of the whole module. It carries the OpenAPI match test and the kustomize base with `dev`, `test` and `prod` overlays |
+| [app-template](app-template/) | scaffolder | The model Angular 19 application, carrying the design system: the six `ds-` components as thin wrappers over Angular Material. `npm run lint` runs ESLint and Stylelint with the design system rules, and Prettier; `npm test` runs Jest with `jest-axe` and 80 % line coverage of the whole application. Its example feature calls a client typed from a Contract copy |
+| [design-system](app-template/design-system/) | static-kit | The design system description, its tokens, and the static kit (a stylesheet and a script) that draws the `ds-` tags of a design proposal's HTML mocks, light theme at 1280 pixels |
 
 ## Using it
 
@@ -26,11 +28,24 @@ scaffolders there.
   identifier everywhere (artifact, application, image and Kubernetes names, database), moves
   the base package to `com.northwindlending.<identifier without hyphens>`, sorts the Java
   imports again for the formatter, and leaves itself and `target/` behind.
+- **A new application** is made the same way:
+
+  ```sh
+  node devkit/app-template/rename.ts depreciation-app ../depreciation-app
+  ```
+
+  It replaces `app-template` with the identifier (project, package, output), the title
+  `App template` with the identifier's words (`Depreciation app`), and the component prefix
+  `app` with the identifier's first segment (`depreciation`), which may not be `ds`. It leaves
+  itself, `node_modules/` and build and test output behind. Run `npm ci` in the new folder.
+- **A design proposal's mocks** are drawn by the static kit of
+  [app-template/design-system/](app-template/design-system/): its description, section 7, says
+  how a mock is written and what the kit reports.
 
 ## Declared sandbox deviations
 
-The Devkit of the sandbox leaves out four parts of the quality bar that the Standards ask for.
-Nothing in a service's build runs them, and no check stands in for them:
+The Devkit of the sandbox leaves out five parts of the quality bar that the Standards ask for.
+Nothing in a service's or application's build runs them, and no check stands in for them:
 
 1. **Static analysis** (DEL-008, and the complexity limits of COD-013).
 2. **Dependency vulnerability scanning** (SEC-012).
@@ -38,11 +53,22 @@ Nothing in a service's build runs them, and no check stands in for them:
    never built.
 4. **Coverage of changed code only** (DEL-007). The build enforces 80 % line coverage of the
    whole module instead.
+5. **Authentication in the browser** (FCO-011). `app-template` has no authentication service
+   and no HTTP interceptor, because the sandbox has no identity provider.
 
 ## Checks
 
-The `devkit` workflow builds and installs both libraries, runs `./mvnw verify` and
-`kustomize build` on every overlay of the template and of a service renamed from it, and runs
-three probes that must make `./mvnw verify` fail: unformatted code, a domain class that imports
-a framework type, and code no test covers. The `index` workflow runs the rename script's unit
-tests.
+The `devkit` workflow:
+
+- builds and installs both libraries, runs `./mvnw verify` and `kustomize build` on every
+  overlay of `service-template` and of a service renamed from it, and runs three probes that
+  must make `./mvnw verify` fail: unformatted code, a domain class that imports a framework
+  type, and code no test covers;
+- runs `npm run build`, `npm run lint` and `npm test` on `app-template` and on an application
+  renamed from it, and four probes that must make them fail: a raw Material tag in a page, a
+  literal colour in a stylesheet, code no test covers, and a page that axe finds inaccessible;
+- draws every state of the static kit's example mock in headless Chrome
+  (`node checks/static-kit.ts`), keeps the images as a workflow artifact, and proves that the
+  kit reports a `ds-` tag that is not a component.
+
+The `index` workflow runs the unit tests of both rename scripts and of the static kit check.

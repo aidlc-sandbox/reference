@@ -1,7 +1,14 @@
-# The Devkit check of the Reference repository: the two libraries install, service-template
-# passes `./mvnw verify` (formatter, layer test, tests on Dev Services, 80 % line coverage), its
-# overlays build, the rename script makes a service that passes `./mvnw verify` too, and three
-# probes prove that verify fails on unformatted code, a broken layer rule and low coverage.
+# The Devkit check of the Reference repository.
+# - devkit: the two libraries install, service-template passes `./mvnw verify` (formatter, layer
+#   test, tests on Dev Services, 80 % line coverage), its overlays build, the rename script makes
+#   a service that passes `./mvnw verify` too, and three probes prove that verify fails on
+#   unformatted code, a broken layer rule and low coverage.
+# - app: app-template passes `npm run build`, `npm run lint` (ESLint and Stylelint with the design
+#   system rules, Prettier, the typed client) and `npm test` (Jest, jest-axe, 80 % line coverage),
+#   so does an application renamed from it, and four probes prove that lint fails on a raw
+#   Material tag and on a literal colour, and the tests on low coverage and on an axe violation.
+# - static-kit: the static kit draws every state of its example mock in headless Chrome, and
+#   reports a ds- tag that is not a component.
 # No secret, no environment.
 name: devkit
 
@@ -119,3 +126,133 @@ jobs:
             "$RUNNER_TEMP/kustomize" build "$PROJECT/deploy/overlays/$overlay" > /dev/null
             echo "ok   kustomize build deploy/overlays/$overlay"
           done
+
+  app:
+    name: app (${{ matrix.case }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [template, renamed, material-probe, style-probe, coverage-probe, axe-probe]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: devkit/app-template/package-lock.json
+
+      - name: Prepare the application of this case
+        env:
+          CASE: ${{ matrix.case }}
+        run: |
+          app="$RUNNER_TEMP/app"
+          if [ "$CASE" = template ]; then
+            cp -R devkit/app-template "$app"
+          else
+            node devkit/app-template/rename.ts depreciation-app "$app"
+          fi
+          example="$app/src/app/features/example"
+          case "$CASE" in
+            material-probe)
+              sed -i 's#<section>#<section><mat-icon>add</mat-icon>#' "$example/pages/example-new.page.html"
+              ;;
+            style-probe)
+              printf '.probe {\n  color: #ff0000;\n}\n' > "$example/pages/probe.css"
+              ;;
+            coverage-probe)
+              {
+                printf '/** Code that no test runs. */\nexport function count(start: number): number {\n  let x = start;\n'
+                for i in $(seq 1 400); do printf '  x = x + %d;\n' "$i"; done
+                printf '  return x;\n}\n'
+              } > "$example/uncovered.ts"
+              ;;
+            axe-probe)
+              sed -i 's#<section>#<section><img src="logo.png" />#' "$example/pages/example-new.page.html"
+              ;;
+          esac
+          echo "APP=$app" >> "$GITHUB_ENV"
+
+      - name: Install
+        working-directory: ${{ env.APP }}
+        run: npm ci --no-audit --no-fund
+
+      - name: npm run build, lint and test pass
+        if: matrix.case == 'template' || matrix.case == 'renamed'
+        working-directory: ${{ env.APP }}
+        run: |
+          npm run build
+          npm run lint
+          npm test
+
+      - name: The probe fails lint or test for the reason it plants
+        if: endsWith(matrix.case, '-probe')
+        working-directory: ${{ env.APP }}
+        env:
+          CASE: ${{ matrix.case }}
+        run: |
+          case "$CASE" in
+            material-probe) command=lint; expected="FDS-002" ;;
+            style-probe) command=lint; expected="FDS-003" ;;
+            coverage-probe) command=test; expected="coverage threshold for lines" ;;
+            axe-probe) command=test; expected="to have no violations" ;;
+          esac
+          if npm run "$command" > probe.log 2>&1; then
+            tail -50 probe.log
+            echo "::error::npm run $command passed, but the $CASE must make it fail"
+            exit 1
+          fi
+          if ! grep -q "$expected" probe.log; then
+            tail -100 probe.log
+            echo "::error::npm run $command failed, but not with \"$expected\""
+            exit 1
+          fi
+          grep -m 3 -E "$expected" probe.log
+          echo "ok   npm run $command failed with \"$expected\""
+
+  static-kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: The static kit draws every state of its example mock in headless Chrome
+        run: node checks/static-kit.ts devkit/app-template/design-system/example-mock.html "$RUNNER_TEMP/screens"
+
+      - name: Keep the images
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: static-kit-screens
+          path: ${{ runner.temp }}/screens
+          retention-days: 7
+
+      - name: The static kit reports a ds- tag that is not a component
+        run: |
+          probe="$RUNNER_TEMP/probe.html"
+          sed 's#<dl>#<ds-card>Not a component</ds-card><dl>#' devkit/app-template/design-system/example-mock.html > "$probe"
+          if node checks/static-kit.ts "$probe" "$RUNNER_TEMP/probe-screens" > probe.log 2>&1; then
+            cat probe.log
+            echo "::error::the static kit check passed, but the probe must make it fail"
+            exit 1
+          fi
+          if ! grep -q "unknown tag ds-card" probe.log; then
+            cat probe.log
+            echo "::error::the static kit check failed, but not with \"unknown tag ds-card\""
+            exit 1
+          fi
+          grep -m 1 "unknown tag ds-card" probe.log
+          echo "ok   the static kit reported the unknown tag ds-card"
