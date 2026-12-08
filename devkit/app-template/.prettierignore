@@ -7,3 +7,5 @@ src/app/**/*.api.ts
 *.md
 rename*.ts
 design-system/
+# Contract copies are the approved Contracts, byte for byte: nobody formats them.
+contracts/

@@ -166,7 +166,9 @@ jobs:
             # As provisioning creates a Target: no example, and the copy of a Contract it consumes.
             node devkit/app-template/rename.ts --without-example depreciation-app "$app"
             mkdir -p "$app/contracts/depreciation-service"
-            cp devkit/app-template/contracts/service-template/openapi.yaml "$app/contracts/depreciation-service/"
+            # A copy is never formatted: spacing that Prettier would change must not fail lint.
+            sed 's/^openapi: /openapi:   /' devkit/app-template/contracts/service-template/openapi.yaml \
+              > "$app/contracts/depreciation-service/openapi.yaml"
           else
             node devkit/app-template/rename.ts depreciation-app "$app"
           fi
