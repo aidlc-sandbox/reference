@@ -3,8 +3,8 @@ package com.northwindlending.servicetemplate.adapters.rest;
 import com.northwindlending.devkit.errormodel.FieldError;
 import com.northwindlending.devkit.errormodel.Problem;
 import com.northwindlending.servicetemplate.domain.DomainException;
-import com.northwindlending.servicetemplate.domain.ExampleNotFoundException;
-import com.northwindlending.servicetemplate.domain.InvalidExampleException;
+import com.northwindlending.servicetemplate.domain.InvalidValueException;
+import com.northwindlending.servicetemplate.domain.NotFoundException;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
@@ -31,12 +31,12 @@ public class DomainExceptionMapper implements ExceptionMapper<DomainException> {
     }
 
     static Problem problemOf(DomainException exception) {
-        if (exception instanceof InvalidExampleException invalid) {
+        if (exception instanceof InvalidValueException invalid) {
             return Problem.validation(
                     "The request is not valid.", List.of(new FieldError(invalid.field(), invalid.getMessage())));
         }
-        if (exception instanceof ExampleNotFoundException) {
-            return Problem.of(exception.code(), "Example not found", 404, exception.getMessage());
+        if (exception instanceof NotFoundException) {
+            return Problem.of(exception.code(), "Not found", 404, exception.getMessage());
         }
         return Problem.of(exception.code(), "Business rule violated", 422, exception.getMessage());
     }

@@ -8,7 +8,10 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.Test;
 
-/** The layer rules of COD-002, checked on the compiled main classes. Keep it when the service grows. */
+/**
+ * The layer rules of COD-002, checked on the compiled main classes. Keep it when the service grows. A layer may still
+ * be empty, as in a service created without the template's example.
+ */
 class LayerArchitectureTest {
 
     private static final String BASE = LayerArchitectureTest.class.getPackageName();
@@ -21,6 +24,7 @@ class LayerArchitectureTest {
     void shouldLetEachLayerDependOnlyOnTheLayersBelowIt() {
         layeredArchitecture()
                 .consideringOnlyDependenciesInLayers()
+                .withOptionalLayers(true)
                 .layer("Domain")
                 .definedBy(BASE + ".domain..")
                 .layer("Application")

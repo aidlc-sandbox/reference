@@ -20,8 +20,10 @@ them from the Reference repository with `./mvnw install` in each library's folde
 2. the unit tests (`*Test`) and the integration tests (`*IT`, `@QuarkusTest`), with PostgreSQL
    and Kafka started by Quarkus Dev Services (TEC-012, DEL-006);
 3. among them, `LayerArchitectureTest`, the layer rules of COD-002 (ArchUnit), and
-   `OpenApiContractIT`, which checks that `/q/openapi` offers exactly the operations of
-   `src/main/contracts/openapi.yaml` (INT-001);
+   `OpenApiContractIT`, which checks that every operation `/q/openapi` offers is an operation of
+   `src/main/contracts/openapi.yaml`, with the same path, method, `operationId` and response
+   codes (INT-001). An operation of the Contract that no story has implemented yet is not
+   served, and that is not a failure;
 4. JaCoCo: line coverage of the whole module of at least 80 %, or the build fails (DEL-007).
 
 ## Layout
@@ -37,8 +39,13 @@ them from the Reference repository with `./mvnw install` in each library's folde
 
 The `Example` classes, their table, topic and operations show each layer at work. Replace them
 with the service's own and keep their tests' patterns: an error is a `DomainException` with a
-stable code, answered through `error-model`; an event is sent in the envelope of
+stable code, answered through `error-model` (a `NotFoundException` as 404, an
+`InvalidValueException` as 400 naming its field); an event is sent in the envelope of
 `event-envelope`, keyed by its aggregate's identifier.
+
+A service created by provisioning starts without the `Example` classes, tests, migration, topic
+and Contract (`rename.ts --without-example`), with its own approved Contract in
+`src/main/contracts/`. The example stays in the Devkit as the pattern to follow.
 
 ## Not in this build (sandbox)
 

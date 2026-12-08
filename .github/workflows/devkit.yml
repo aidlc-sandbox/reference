@@ -1,11 +1,13 @@
 # The Devkit check of the Reference repository.
 # - devkit: the two libraries install, service-template passes `./mvnw verify` (formatter, layer
 #   test, tests on Dev Services, 80 % line coverage), its overlays build, the rename script makes
-#   a service that passes `./mvnw verify` too, and three probes prove that verify fails on
-#   unformatted code, a broken layer rule and low coverage.
+#   a service that passes `./mvnw verify` too, with and without the example (the skeleton, given a
+#   Contract it does not serve yet, as provisioning creates a Target), and three probes prove that
+#   verify fails on unformatted code, a broken layer rule and low coverage.
 # - app: app-template passes `npm run build`, `npm run lint` (ESLint and Stylelint with the design
-#   system rules, Prettier, the typed client) and `npm test` (Jest, jest-axe, 80 % line coverage),
-#   so does an application renamed from it, and four probes prove that lint fails on a raw
+#   system rules, Prettier) and `npm test` (Jest, jest-axe, 80 % line coverage), so does an
+#   application renamed from it, with and without the example (the skeleton, given a consumed
+#   Contract copy, as provisioning creates a Target), and four probes prove that lint fails on a raw
 #   Material tag and on a literal colour, and the tests on low coverage and on an axe violation.
 # - static-kit: the static kit draws every state of its example mock in headless Chrome, and
 #   reports a ds- tag that is not a component.
@@ -36,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [template, renamed, format-probe, layer-probe, coverage-probe]
+        case: [template, renamed, skeleton, format-probe, layer-probe, coverage-probe]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,6 +67,11 @@ jobs:
           project="$RUNNER_TEMP/project"
           if [ "$CASE" = template ]; then
             cp -R devkit/service-template "$project"
+          elif [ "$CASE" = skeleton ]; then
+            # As provisioning creates a Target: no example, and a Contract it serves none of yet.
+            node devkit/service-template/rename.ts --without-example depreciation-service "$project"
+            mkdir -p "$project/src/main/contracts"
+            cp devkit/service-template/src/main/contracts/*.yaml "$project/src/main/contracts/"
           else
             node devkit/service-template/rename.ts depreciation-service "$project"
           fi
@@ -90,7 +97,7 @@ jobs:
           echo "PROJECT=$project" >> "$GITHUB_ENV"
 
       - name: ./mvnw verify passes
-        if: matrix.case == 'template' || matrix.case == 'renamed'
+        if: ${{ !endsWith(matrix.case, '-probe') }}
         working-directory: ${{ env.PROJECT }}
         run: ./mvnw -B -ntp verify
 
@@ -119,7 +126,7 @@ jobs:
           echo "ok   ./mvnw verify failed with \"$expected\""
 
       - name: kustomize build succeeds on every overlay
-        if: matrix.case == 'template' || matrix.case == 'renamed'
+        if: ${{ !endsWith(matrix.case, '-probe') }}
         run: |
           curl -sSL "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F${KUSTOMIZE_VERSION}/kustomize_${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" | tar xz -C "$RUNNER_TEMP"
           for overlay in dev test prod; do
@@ -136,7 +143,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [template, renamed, material-probe, style-probe, coverage-probe, axe-probe]
+        case: [template, renamed, skeleton, material-probe, style-probe, coverage-probe, axe-probe]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -155,6 +162,11 @@ jobs:
           app="$RUNNER_TEMP/app"
           if [ "$CASE" = template ]; then
             cp -R devkit/app-template "$app"
+          elif [ "$CASE" = skeleton ]; then
+            # As provisioning creates a Target: no example, and the copy of a Contract it consumes.
+            node devkit/app-template/rename.ts --without-example depreciation-app "$app"
+            mkdir -p "$app/contracts/depreciation-service"
+            cp devkit/app-template/contracts/service-template/openapi.yaml "$app/contracts/depreciation-service/"
           else
             node devkit/app-template/rename.ts depreciation-app "$app"
           fi
@@ -184,7 +196,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: npm run build, lint and test pass
-        if: matrix.case == 'template' || matrix.case == 'renamed'
+        if: ${{ !endsWith(matrix.case, '-probe') }}
         working-directory: ${{ env.APP }}
         run: |
           npm run build

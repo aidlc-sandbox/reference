@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { type TemplateFile, checkTargetId, prefixOf, renameTemplate, titleOf } from "./rename-core.ts";
+import { type TemplateFile, checkTargetId, isExampleFile, prefixOf, renameTemplate, titleOf } from "./rename-core.ts";
 
 const file = (path: string, content: string): TemplateFile => ({ path, content });
 
@@ -55,4 +55,28 @@ test("an identifier that cannot name an application is refused", () => {
   assert.match(checkTargetId("app-template")[0]!, /may not be app-template/);
   assert.match(checkTargetId("ds-tools")[0]!, /reserved for the design system/);
   assert.throws(() => renameTemplate(TEMPLATE, "Bad"), /not lower-case kebab-case/);
+});
+
+test("without the example, its feature, its route and its Contract copy stay behind", () => {
+  const template: TemplateFile[] = [
+    { path: "package.json", content: '{ "name": "app-template" }' },
+    { path: "src/app/app.routes.ts", content: "export const routes: Routes = [{ path: 'examples' }];\n" },
+    { path: "src/app/core/problem.ts", content: "export class ProblemError {}" },
+    { path: "src/app/features/example/example.routes.ts", content: "x" },
+    { path: "src/app/features/example/pages/example-new.page.ts", content: "selector: 'app-example-new'" },
+    { path: "contracts/service-template/openapi.yaml", content: "openapi: 3.1.0" },
+    { path: "rename.ts", content: "script" },
+  ];
+  const renamed = renameTemplate(template, "depreciation-app", { withoutExample: true });
+  assert.deepEqual(
+    renamed.map((f) => [f.path, f.content]),
+    [
+      ["package.json", '{ "name": "depreciation-app" }'],
+      ["src/app/app.routes.ts", "import type { Routes } from '@angular/router';\n\nexport const routes: Routes = [];\n"],
+      ["src/app/core/problem.ts", "export class ProblemError {}"],
+    ],
+  );
+  // With the example, only the script stays behind.
+  assert.equal(renameTemplate(template, "depreciation-app").length, template.length - 1);
+  assert.equal(isExampleFile("src/app/features/examples-list/x.ts"), false);
 });

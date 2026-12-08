@@ -3,7 +3,7 @@ import { Injectable, InjectionToken, inject } from '@angular/core';
 import { type Observable, catchError, throwError } from 'rxjs';
 
 import { toProblemError } from '../../../core/problem';
-import type { components, operations } from './service-template.api';
+import type { components, operations } from '../../../api/service-template.api';
 
 export type Example = components['schemas']['Example'];
 export type NewExample = components['schemas']['NewExample'];
@@ -15,7 +15,8 @@ export const SERVICE_TEMPLATE_URL = new InjectionToken<string>('SERVICE_TEMPLATE
 
 /**
  * The typed client of the service-template API (FCO-010). Request and response types are
- * generated from the Contract copy in `contracts/service-template/openapi.yaml` (`npm run client`);
+ * generated from the Contract copy in `contracts/service-template/openapi.yaml` into
+ * `src/app/api/service-template.api.ts` (`npm run client`, run first by build, lint and test);
  * every failure becomes a `ProblemError`.
  */
 @Injectable({ providedIn: 'root' })

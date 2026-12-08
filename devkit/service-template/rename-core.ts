@@ -11,6 +11,12 @@
 // The new package can sort differently, so the imports of each Java file are sorted again the way
 // the formatter sorts them (static imports first, then the others, each in ASCII order), and the
 // renamed service passes the formatter check of its build.
+//
+// Without the example (`withoutExample`), the service starts empty, as provisioning creates a
+// Target: no Java class or test whose name holds `Example`, no migration of the example table, no
+// Contract (provisioning writes the Target's own in src/main/contracts/) and no example channel in
+// application.properties. What stays (the error mapping, the clock, the layer and OpenAPI match
+// tests) still passes `./mvnw verify`. The example stays in the Devkit as the pattern to follow.
 
 export type TemplateFile = { path: string; content: string; executable: boolean };
 
@@ -49,7 +55,26 @@ export function checkTargetId(targetId: string): string[] {
   return [];
 }
 
-export function renameTemplate(files: readonly TemplateFile[], targetId: string): TemplateFile[] {
+export type RenameOptions = { withoutExample?: boolean };
+
+// Files of the template that belong to its example aggregate.
+export function isExampleFile(path: string): boolean {
+  const name = path.split("/").pop()!;
+  if (path.endsWith(".java")) return name.includes("Example");
+  if (path.startsWith("src/main/resources/db/migration/")) return name.toLowerCase().includes("example");
+  return path.startsWith("src/main/contracts/");
+}
+
+// A file's content without the example's lines.
+export function withoutExampleLines(path: string, content: string): string {
+  if (path !== "src/main/resources/application.properties") return content;
+  return content
+    .split("\n")
+    .filter((line) => !line.includes("example-events"))
+    .join("\n");
+}
+
+export function renameTemplate(files: readonly TemplateFile[], targetId: string, options: RenameOptions = {}): TemplateFile[] {
   const problems = checkTargetId(targetId);
   if (problems.length > 0) throw new Error(problems.join("; "));
   const targetPackage = packageOf(targetId);
@@ -57,11 +82,14 @@ export function renameTemplate(files: readonly TemplateFile[], targetId: string)
   const targetFolder = targetPackage.replaceAll(".", "/");
   return files
     .filter((file) => !isScriptFile(file.path))
+    .filter((file) => !options.withoutExample || !isExampleFile(file.path))
     .map((file) => ({
       path: file.path.replaceAll(`/${templateFolder}/`, `/${targetFolder}/`),
       content: sortJavaImports(
         file.path,
-        file.content.replaceAll(TEMPLATE_PACKAGE, targetPackage).replaceAll(TEMPLATE_NAME, targetId),
+        (options.withoutExample ? withoutExampleLines(file.path, file.content) : file.content)
+          .replaceAll(TEMPLATE_PACKAGE, targetPackage)
+          .replaceAll(TEMPLATE_NAME, targetId),
       ),
       executable: file.executable,
     }))
