@@ -1,0 +1,121 @@
+# The Devkit check of the Reference repository: the two libraries install, service-template
+# passes `./mvnw verify` (formatter, layer test, tests on Dev Services, 80 % line coverage), its
+# overlays build, the rename script makes a service that passes `./mvnw verify` too, and three
+# probes prove that verify fails on unformatted code, a broken layer rule and low coverage.
+# No secret, no environment.
+name: devkit
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: devkit-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KUSTOMIZE_VERSION: v5.8.3
+
+jobs:
+  devkit:
+    name: devkit (${{ matrix.case }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [template, renamed, format-probe, layer-probe, coverage-probe]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: devkit/*/pom.xml
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install the libraries locally, as the adapter does before a Code Agent runs
+        run: |
+          (cd devkit/error-model && ./mvnw -B -ntp install)
+          (cd devkit/event-envelope && ./mvnw -B -ntp install)
+
+      - name: Prepare the project of this case
+        env:
+          CASE: ${{ matrix.case }}
+        run: |
+          project="$RUNNER_TEMP/project"
+          if [ "$CASE" = template ]; then
+            cp -R devkit/service-template "$project"
+          else
+            node devkit/service-template/rename.ts depreciation-service "$project"
+          fi
+          domain="$project/src/main/java/com/northwindlending/depreciationservice/domain"
+          application="$project/src/main/java/com/northwindlending/depreciationservice/application"
+          case "$CASE" in
+            format-probe)
+              printf 'package com.northwindlending.depreciationservice.domain;\npublic   class Unformatted { }\n' > "$domain/Unformatted.java"
+              ;;
+            layer-probe)
+              printf 'package com.northwindlending.depreciationservice.domain;\n\nimport jakarta.ws.rs.core.Response;\n\n/** Breaks COD-002. */\npublic class LeakyRule {\n\n    /** Returns nothing. */\n    public Response answer() {\n        return null;\n    }\n}\n' > "$domain/LeakyRule.java"
+              ;;
+            coverage-probe)
+              {
+                printf 'package com.northwindlending.depreciationservice.application;\n\n'
+                printf '/** Code that no test runs. */\npublic final class Uncovered {\n\n    private Uncovered() {}\n\n'
+                printf '    /** Counts. */\n    public static int count(int start) {\n        int x = start;\n'
+                for i in $(seq 1 400); do printf '        x = x + %d;\n' "$i"; done
+                printf '        return x;\n    }\n}\n'
+              } > "$application/Uncovered.java"
+              ;;
+          esac
+          echo "PROJECT=$project" >> "$GITHUB_ENV"
+
+      - name: ./mvnw verify passes
+        if: matrix.case == 'template' || matrix.case == 'renamed'
+        working-directory: ${{ env.PROJECT }}
+        run: ./mvnw -B -ntp verify
+
+      - name: ./mvnw verify fails for the reason the probe plants
+        if: endsWith(matrix.case, '-probe')
+        working-directory: ${{ env.PROJECT }}
+        env:
+          CASE: ${{ matrix.case }}
+        run: |
+          case "$CASE" in
+            format-probe) expected="The following files had format violations" ;;
+            layer-probe) expected="Architecture Violation" ;;
+            coverage-probe) expected="Coverage checks have not been met" ;;
+          esac
+          if ./mvnw -B -ntp verify > verify.log 2>&1; then
+            tail -50 verify.log
+            echo "::error::./mvnw verify passed, but the $CASE must make it fail"
+            exit 1
+          fi
+          if ! grep -q "$expected" verify.log; then
+            tail -100 verify.log
+            echo "::error::./mvnw verify failed, but not with \"$expected\""
+            exit 1
+          fi
+          grep -m 3 -E "$expected|lines covered ratio|was violated" verify.log
+          echo "ok   ./mvnw verify failed with \"$expected\""
+
+      - name: kustomize build succeeds on every overlay
+        if: matrix.case == 'template' || matrix.case == 'renamed'
+        run: |
+          curl -sSL "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F${KUSTOMIZE_VERSION}/kustomize_${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" | tar xz -C "$RUNNER_TEMP"
+          for overlay in dev test prod; do
+            "$RUNNER_TEMP/kustomize" build "$PROJECT/deploy/overlays/$overlay" > /dev/null
+            echo "ok   kustomize build deploy/overlays/$overlay"
+          done

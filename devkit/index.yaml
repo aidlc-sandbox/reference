@@ -1,5 +1,14 @@
 # Devkit index: one row per library or scaffolder. Hand-written.
 # The list the repository manifest of a Run chooses its scaffolders from. Each row has `id`,
-# `kind` and `path` (a file or folder, relative to the repository root).
-# Checked by the `index` workflow (checks/index-check.ts). Empty until the Devkit is built.
-entries: []
+# `kind` (`library` or `scaffolder`) and `path` (a file or folder, relative to the repository
+# root). Checked by the `index` workflow (checks/index-check.ts).
+entries:
+  - id: error-model
+    kind: library
+    path: devkit/error-model
+  - id: event-envelope
+    kind: library
+    path: devkit/event-envelope
+  - id: service-template
+    kind: scaffolder
+    path: devkit/service-template

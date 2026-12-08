@@ -13,7 +13,7 @@ index files below. Nothing finds a file by walking the folders.
 | [functional-specs/](functional-specs/) | Functional specifications waiting for their Run; a Run copies one into its Delivery repository | none |
 | [standards/](standards/) | Standards, one file per area, grouped as backend or frontend | [standards/index.yaml](standards/index.yaml) |
 | [catalog/](catalog/) | Catalog entries, each with `capabilities.md` (what it offers, when to use it and when not) and `integration.md` (how to call it) | [catalog/index.yaml](catalog/index.yaml) |
-| [devkit/](devkit/) | Libraries that Target code uses, and the scaffolders Target repositories are created from | [devkit/index.yaml](devkit/index.yaml) |
+| [devkit/](devkit/) | Libraries that Target code uses, and the scaffolders Target repositories are created from; see [devkit/README.md](devkit/README.md) | [devkit/index.yaml](devkit/index.yaml) |
 | [design-system/](design-system/) | The design system description: tokens, the six `ds-` components and their rules of use | none |
 
 ## Functional specifications
@@ -26,5 +26,7 @@ index files below. Nothing finds a file by walking the folders.
 - Every change goes through a pull request. The `index` check fails when an index row points
   at a missing file or a folder (or a Standards file) has no row; run it locally with
   `npm ci && npm run check`.
+- The `devkit` check builds the libraries and `service-template`, and proves that a renamed
+  service builds too; see [devkit/README.md](devkit/README.md).
 - A change that the Product must see gets a new tag. Tags are never moved or deleted, because
   environment files pin them.

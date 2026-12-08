@@ -6,7 +6,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test \"checks/**/*.test.ts\"",
+    "test": "node --test \"checks/**/*.test.ts\" \"devkit/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "check": "node checks/run.ts"
   },

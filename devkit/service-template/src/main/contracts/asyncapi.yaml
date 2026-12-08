@@ -1,0 +1,39 @@
+asyncapi: 3.0.0
+info:
+  title: service-template
+  version: 1.0.0
+  description: The events of the template's example aggregate. Replaced by the service's approved Contract.
+channels:
+  exampleEvents:
+    address: examples.example-events.v1
+    messages:
+      ExampleCreated:
+        $ref: "#/components/messages/ExampleCreated"
+operations:
+  publishExampleCreated:
+    action: send
+    channel:
+      $ref: "#/channels/exampleEvents"
+    messages:
+      - $ref: "#/channels/exampleEvents/messages/ExampleCreated"
+components:
+  messages:
+    ExampleCreated:
+      name: ExampleCreated
+      summary: An example was created. The message key is the example's identifier.
+      payload:
+        type: object
+        required: [eventId, type, version, correlationId, occurredAt, source, payload]
+        properties:
+          eventId: { type: string, format: uuid }
+          type: { type: string, const: ExampleCreated }
+          version: { type: integer, const: 1 }
+          correlationId: { type: string }
+          occurredAt: { type: string, format: date-time }
+          source: { type: string }
+          payload:
+            type: object
+            required: [exampleId, name]
+            properties:
+              exampleId: { type: string, format: uuid }
+              name: { type: string }
