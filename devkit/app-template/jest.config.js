@@ -6,6 +6,10 @@ export default {
   setupFilesAfterEnv: ['<rootDir>/setup-jest.ts'],
   testEnvironment: 'jsdom',
   roots: ['<rootDir>/src'],
+  // The first test of a page spec compiles the page and its ds- components: about 10 s on a
+  // shared CI runner, past Jest's default of 5 s. Every test gets 30 s, so that a spec passes
+  // or fails on what it asserts, not on the speed of the runner.
+  testTimeout: 30000,
   collectCoverageFrom: [
     'src/app/**/*.ts',
     '!src/app/**/*.spec.ts',
